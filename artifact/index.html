@@ -1,0 +1,845 @@
+<title>Precision Crypto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a signal board up top (today's state), then a workbench — controls rail on the left, charts on the right; stacks on phones. */
+:root{
+  --bg:#f3f5f9; --surface:#ffffff; --sunk:#eaeef4; --ink:#141a24; --muted:#5a6577; --faint:#8b94a4;
+  --line:#e1e6ee; --axis:#c3cad6; --accent:#2747b3; --accent-ink:#ffffff; --accent-wash:rgba(39,71,179,.09);
+  --good:#0a8a1f; --good-wash:rgba(10,172,35,.10); --bad:#c8302f; --bad-wash:rgba(220,60,61,.09);
+  --c-BTC:#257de0; --c-ETH:#f47230; --c-SOL:#00b894; --c-BNB:#f2a600; --c-AVAX:#ee7fac; --c-NEAR:#008a17; --c-SUI:#6a4ce2; --c-LINK:#ec4647; --c-USDC:#9aa3b2;
+  --div-neg:#dc3c3d; --div-pos:#257de0; --div-mid:#eef0f3;
+  --f-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f131a; --surface:#161b24; --sunk:#1d2330; --ink:#e7ebf1; --muted:#9aa4b5; --faint:#6d7789;
+  --line:#262e3c; --axis:#3a4456; --accent:#7f9dff; --accent-ink:#0f131a; --accent-wash:rgba(127,157,255,.13);
+  --good:#53c556; --good-wash:rgba(83,197,86,.12); --bad:#f07474; --bad-wash:rgba(235,98,99,.12);
+  --c-BTC:#338ced; --c-ETH:#e76624; --c-SOL:#00a888; --c-BNB:#d28e05; --c-AVAX:#e24d8b; --c-NEAR:#0aac23; --c-SUI:#9887ef; --c-LINK:#eb6263; --c-USDC:#5f6a7d;
+  --div-neg:#eb6263; --div-pos:#338ced; --div-mid:#262c37; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131a; --surface:#161b24; --sunk:#1d2330; --ink:#e7ebf1; --muted:#9aa4b5; --faint:#6d7789;
+  --line:#262e3c; --axis:#3a4456; --accent:#7f9dff; --accent-ink:#0f131a; --accent-wash:rgba(127,157,255,.13);
+  --good:#53c556; --good-wash:rgba(83,197,86,.12); --bad:#f07474; --bad-wash:rgba(235,98,99,.12);
+  --c-BTC:#338ced; --c-ETH:#e76624; --c-SOL:#00a888; --c-BNB:#d28e05; --c-AVAX:#e24d8b; --c-NEAR:#0aac23; --c-SUI:#9887ef; --c-LINK:#eb6263; --c-USDC:#5f6a7d;
+  --div-neg:#eb6263; --div-pos:#338ced; --div-mid:#262c37; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:26px;font-weight:700}
+h2{font-size:18px;font-weight:600}
+h3{font-size:14px;font-weight:600}
+.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;flex:none}
+.stamp{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.stamp b{color:var(--ink);font-weight:500}
+
+/* signal board */
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.sig{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sig-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.coin{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-family:var(--f-display);font-size:15px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.pill.in{background:var(--good-wash);color:var(--good)}
+.pill.out{background:var(--bad-wash);color:var(--bad)}
+.pill.neutral{background:var(--sunk);color:var(--muted)}
+.sig-price{font-family:var(--f-mono);font-size:20px;font-weight:500}
+.gauge{position:relative;height:28px}
+.gauge .track{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--sunk)}
+.gauge .zone{position:absolute;top:12px;height:4px}
+.gauge .tick{position:absolute;top:6px;width:1px;height:16px;background:var(--axis)}
+.gauge .needle{position:absolute;top:4px;width:3px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-1px)}
+.gauge-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-family:var(--f-mono)}
+.sig-foot{font-size:12px;color:var(--muted)}
+.sig-foot b{color:var(--ink);font-weight:500}
+.ranks{display:flex;flex-direction:column;gap:5px}
+.rank-row{display:grid;grid-template-columns:16px 52px 1fr 62px;align-items:center;gap:8px;font-size:12px}
+.rank-bar{height:6px;border-radius:3px;background:var(--sunk);position:relative;overflow:hidden}
+.rank-bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+
+/* tabs */
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+nav.tabs a:hover{color:var(--ink)}
+
+.bench{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}}
+.rail{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:860px){.rail{position:static}}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field label,.field .lbl{font-size:12.5px;font-weight:500}
+.field output{font-family:var(--f-mono);font-size:12.5px;color:var(--accent);font-weight:500}
+.field small{font-size:11.5px;color:var(--faint);line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer;font-size:12.5px;font-weight:500}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-wash)}
+.chip[aria-pressed="false"] .dot{opacity:.35}
+.chip:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 11px;cursor:pointer;font-size:12.5px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:500}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.rail hr{border:0;border-top:1px solid var(--line);margin:0}
+
+.main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kpi{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi .v{font-family:var(--f-mono);font-size:19px;font-weight:500;white-space:nowrap}
+.kpi .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 10px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:2px;border-radius:1px}
+.legend i.dash{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px)!important;height:2px}
+.legend i.box{width:10px;height:10px;border-radius:2px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--muted);font-family:var(--f-mono);font-size:10.5px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;box-shadow:0 4px 16px rgba(10,20,40,.12);min-width:150px;z-index:5;transform:translateY(-50%)}
+.tip .d{font-family:var(--f-mono);color:var(--muted);font-size:11px;margin-bottom:3px}
+.tip .r{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.tip .r span{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.tip .r b{font-family:var(--f-mono);font-weight:500}
+.strip{display:flex;height:26px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface)}
+.strip div{min-width:1px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;color:#fff;overflow:hidden;white-space:nowrap}
+.table-wrap{overflow-x:auto;max-height:340px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--surface)}
+td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.side{font-family:var(--f-body);font-weight:600;font-size:11px;letter-spacing:.05em}
+.notes{font-size:12.5px;color:var(--muted);max-width:72ch;display:flex;flex-direction:column;gap:6px}
+.notes p{margin:0}
+.heat{display:grid;gap:2px;font-family:var(--f-mono);font-size:11px;min-width:560px}
+.heat .hc{height:34px;border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;padding:0;font:inherit;font-size:10.5px;position:relative}
+.heat .hc:hover{outline:2px solid var(--ink);outline-offset:-1px;z-index:1}
+.heat .hc.best::after{content:"";position:absolute;inset:2px;border:2px solid var(--ink);border-radius:2px}
+.heat .hh{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10.5px}
+.heat .hr{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:11.5px;padding-right:6px;font-family:var(--f-body);font-weight:500}
+.scale{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-family:var(--f-mono)}
+.scale .bar{width:160px;height:8px;border-radius:4px}
+.oos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.oos .card{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:4px;background:var(--surface)}
+.callout{border-left:3px solid var(--accent);padding:8px 12px;background:var(--accent-wash);border-radius:0 8px 8px 0;font-size:13px}
+[hidden]{display:none!important}
+[data-view]{display:flex;flex-direction:column;gap:16px}
+footer{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
+.loading{padding:60px 0;text-align:center;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="8" fill="var(--accent)"/><polyline points="7,23 13,17 18,20 27,10" fill="none" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="10" r="2.6" fill="var(--accent-ink)"/></svg>
+      <div>
+        <h1>Precision Crypto</h1>
+        <div class="muted" style="font-size:13px">SMA crossover and momentum rotation, backtested in your browser</div>
+      </div>
+    </div>
+    <div class="stamp" id="stamp"><span>Loading prices…</span></div>
+  </header>
+
+  <section aria-labelledby="board-h">
+    <div class="field-top" style="margin-bottom:8px"><h2 id="board-h">Signal board</h2><span class="eyebrow" id="board-date"></span></div>
+    <div class="board" id="board"><div class="sig loading">Loading…</div></div>
+  </section>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#sma" data-tab="sma">SMA crossover</a>
+    <a href="#rotation" data-tab="rotation">Momentum rotation</a>
+    <a href="#sweep" data-tab="sweep">Parameter sweep</a>
+    <a href="#method" data-tab="method">Method</a>
+  </nav>
+
+  <!-- ───────── SMA ───────── -->
+  <section data-view="sma" hidden>
+    <div class="bench">
+      <aside class="rail" aria-label="SMA settings">
+        <div class="field"><span class="lbl">Coin</span><div class="chips" id="sma-coins" role="group" aria-label="Coin"></div></div>
+        <div class="field"><div class="field-top"><label for="sma-window">SMA window</label><output id="sma-window-o"></output></div><input type="range" id="sma-window" min="5" max="300" step="1"><small>Days in the moving average.</small></div>
+        <div class="field"><div class="field-top"><label for="sma-buy">Buy trigger</label><output id="sma-buy-o"></output></div><input type="range" id="sma-buy" min="0" max="0.2" step="0.005"><small>Go long when price is this far above the SMA.</small></div>
+        <div class="field"><div class="field-top"><label for="sma-sell">Sell trigger</label><output id="sma-sell-o"></output></div><input type="range" id="sma-sell" min="-0.3" max="0" step="0.005"><small>Move to USDC when price is this far below.</small></div>
+        <hr>
+        <div class="field"><div class="field-top"><label for="sma-frac">Starting allocation</label><output id="sma-frac-o"></output></div><input type="range" id="sma-frac" min="0" max="1" step="0.05"><small>Share of capital in the coin on day one; the rest sits in USDC.</small></div>
+        <div class="field"><div class="field-top"><label for="sma-fee">Fee per trade</label><output id="sma-fee-o"></output></div><input type="range" id="sma-fee" min="0" max="0.03" step="0.0005"></div>
+        <div class="field"><div class="field-top"><label for="sma-years">Lookback</label><output id="sma-years-o"></output></div><input type="range" id="sma-years" min="1" max="4" step="0.5"></div>
+        <div class="field"><div class="field-top"><label for="sma-cap">Starting capital</label><output id="sma-cap-o"></output></div><input type="range" id="sma-cap" min="100" max="10000" step="100"></div>
+        <button class="btn" id="sma-reset" type="button">Reset to config defaults</button>
+      </aside>
+      <div class="main">
+        <div class="kpis" id="sma-kpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h3 id="sma-price-h">Price and SMA</h3>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="legend" id="sma-price-leg"></div><div class="seg" id="sma-scale"><button type="button" data-v="lin" aria-pressed="false">Linear</button><button type="button" data-v="log" aria-pressed="true">Log</button></div></div></div>
+          <div class="chart" id="sma-price"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Distance from SMA</h3><div class="legend" id="sma-dist-leg"></div></div>
+          <div class="chart" id="sma-dist"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Portfolio value</h3><div class="legend" id="sma-eq-leg"></div></div>
+          <div class="chart" id="sma-eq"></div>
+          <div class="panel-head" style="margin-top:6px"><h3>Drawdown</h3></div>
+          <div class="chart" id="sma-dd"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Trade log</h3><span class="muted" id="sma-trades-n" style="font-size:12px"></span></div>
+          <div class="table-wrap"><table id="sma-trades"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── ROTATION ───────── -->
+  <section data-view="rotation" hidden>
+    <div class="bench">
+      <aside class="rail" aria-label="Rotation settings">
+        <div class="field"><span class="lbl">Universe</span><div class="chips" id="rot-coins" role="group" aria-label="Universe"></div><small>Pick at least two. Dates are aligned to the coin with the shortest history.</small></div>
+        <div class="field"><div class="field-top"><label for="rot-mom">Momentum window</label><output id="rot-mom-o"></output></div><input type="range" id="rot-mom" min="5" max="200" step="1"><small>Coins are ranked by their return over this many days.</small></div>
+        <div class="field"><div class="field-top"><label for="rot-rank">Confirmation</label><output id="rot-rank-o"></output></div><input type="range" id="rot-rank" min="1" max="60" step="1"><small>Consecutive days a coin must hold rank 1 before rotating into it.</small></div>
+        <label class="switch" for="rot-pres">Capital preservation<input type="checkbox" id="rot-pres"></label>
+        <small style="font-size:11.5px;color:var(--faint);margin-top:-10px">Exit to USDC when every coin's momentum is negative.</small>
+        <hr>
+        <div class="field"><div class="field-top"><label for="rot-fee">Fee per leg</label><output id="rot-fee-o"></output></div><input type="range" id="rot-fee" min="0" max="0.03" step="0.0005"><small>Charged on both the sell and the buy of a rotation.</small></div>
+        <div class="field"><div class="field-top"><label for="rot-years">Lookback</label><output id="rot-years-o"></output></div><input type="range" id="rot-years" min="1" max="4" step="0.5"></div>
+        <div class="field"><div class="field-top"><label for="rot-cap">Starting capital</label><output id="rot-cap-o"></output></div><input type="range" id="rot-cap" min="100" max="10000" step="100"></div>
+        <button class="btn" id="rot-reset" type="button">Reset to config defaults</button>
+      </aside>
+      <div class="main">
+        <div class="kpis" id="rot-kpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h3>Portfolio value</h3><div class="legend" id="rot-eq-leg"></div></div>
+          <div class="chart" id="rot-eq"></div>
+          <div class="panel-head" style="margin-top:8px"><h3>Holding</h3><div class="legend" id="rot-hold-leg"></div></div>
+          <div class="strip" id="rot-strip"></div>
+          <div class="panel-head" style="margin-top:10px"><h3>Drawdown</h3></div>
+          <div class="chart" id="rot-dd"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Momentum by coin</h3><div class="legend" id="rot-mom-leg"></div></div>
+          <div class="chart" id="rot-momc"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Time held and contribution</h3></div>
+          <div class="table-wrap"><table id="rot-alloc"></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Trade log</h3><span class="muted" id="rot-trades-n" style="font-size:12px"></span></div>
+          <div class="table-wrap"><table id="rot-trades"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── SWEEP ───────── -->
+  <section data-view="sweep" hidden>
+    <div class="callout" id="sweep-intro">A sweep runs every parameter combination in the grid. The best cell on past data is usually lucky. Turn on the out-of-sample split to pick the winner on the first part of the period and then see how it did on the part it never saw.</div>
+    <div class="panel">
+      <div class="panel-head">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="seg" id="sw-strat"><button type="button" data-v="sma" aria-pressed="true">SMA window × coin</button><button type="button" data-v="rot" aria-pressed="false">Rotation momentum × confirmation</button></div>
+          <div class="seg" id="sw-metric"><button type="button" data-v="ret" aria-pressed="true">Return</button><button type="button" data-v="sharpe" aria-pressed="false">Sharpe</button><button type="button" data-v="dd" aria-pressed="false">Max drawdown</button></div>
+        </div>
+        <label class="switch" for="sw-oos" style="gap:8px">Out-of-sample split (last third held out)<input type="checkbox" id="sw-oos"></label>
+      </div>
+      <div class="muted" id="sw-sub" style="font-size:12px;margin-bottom:10px"></div>
+      <div class="table-wrap" style="max-height:none"><div class="heat" id="sw-heat"></div></div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+        <div class="scale" id="sw-scale"></div>
+        <span class="muted" style="font-size:12px">Select a cell to open it in its strategy view. Outlined cell: best in the grid<span id="sw-best-note"></span>.</span>
+      </div>
+    </div>
+    <div class="panel" id="sw-oos-panel" hidden>
+      <div class="panel-head"><h3>Did the winner hold up?</h3></div>
+      <div class="oos" id="sw-oos-cards"></div>
+    </div>
+  </section>
+
+  <!-- ───────── METHOD ───────── -->
+  <section data-view="method" hidden>
+    <div class="panel"><div class="notes" style="padding:6px 0 8px">
+      <h3 style="color:var(--ink)">SMA crossover</h3>
+      <p>Each day the closing price is compared with its simple moving average. When price sits more than the buy trigger above the SMA the strategy holds the coin; when it falls more than the sell trigger below, it moves everything to USDC. Between the two triggers it keeps its last position. The portfolio starts with the chosen split between coin and USDC and switches fully on the first signal. Fees are charged on the traded amount.</p>
+      <p>The benchmark holds the same starting split for the whole period. A second benchmark holds 100% of the coin.</p>
+      <h3 style="color:var(--ink);margin-top:8px">Momentum rotation</h3>
+      <p>Coins in the universe are ranked by their return over the momentum window. The strategy holds one coin at a time and rotates into a new leader only after it has stayed at rank 1 for the confirmation period. With capital preservation on, it exits to USDC whenever every coin has negative momentum, and re-enters once the leader is confirmed. The fee applies to both legs of a rotation. Benchmarks: an equal-weight basket of the universe, bought on day one and held, and BTC held alone.</p>
+      <h3 style="color:var(--ink);margin-top:8px">Metrics</h3>
+      <p>Sharpe is the mean daily return over its standard deviation, annualised by √365, with no risk-free rate. Max drawdown is the largest fall from a running peak. CAGR annualises the total return over the evaluated days. Exposure is the share of days spent in a coin rather than USDC.</p>
+      <h3 style="color:var(--ink);margin-top:8px">Changes from the Python project</h3>
+      <p>The logic follows <span class="mono">core/strategies/sma.py</span> and <span class="mono">rotation.py</span> line for line. One difference: the original fetched exactly the lookback period and lost the first SMA or momentum window to warm-up, so a 3-year, 100-day SMA backtest really covered about 2.7 years. Here the indicators warm up on earlier data and the whole lookback is traded. The sweep's out-of-sample split and the CAGR, exposure and win-rate metrics are new. Live Coinbase fills are not included, since this page has no account connection.</p>
+      <p>Prices are daily closes from Yahoo Finance, captured when the page was built. They do not update on their own. This is a research tool, not investment advice.</p>
+    </div></div>
+  </section>
+
+  <footer>
+    <span id="foot-src"></span>
+    <span>Rebuilt from the precision_crypto Streamlit project. Past performance in a backtest says little about future returns.</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("pc:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("pc:" + k, JSON.stringify(v)); } catch {} }
+};
+
+const COINS = ["BTC","ETH","SOL","BNB","AVAX","NEAR","SUI","LINK"];
+const col = c => `var(--c-${c})`;
+const SMA_DEF = { coin:"BTC", window:100, buy:0.02, sell:-0.05, frac:0.5, fee:0.006, years:3, cap:200 };
+const ROT_DEF = { universe:["SOL","BNB","AVAX","NEAR","SUI"], mom:60, rank:20, pres:true, fee:0.012, years:3, cap:200 };
+
+// ── formatting ───────────────────────────────────────────────
+const fmtUsd = v => v == null ? "—" : (Math.abs(v) >= 1000 ? "$" + v.toLocaleString("en-US",{maximumFractionDigits:0}) : "$" + v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
+const fmtPx = v => v == null ? "—" : v >= 1000 ? "$" + v.toLocaleString("en-US",{maximumFractionDigits:0}) : v >= 1 ? "$" + v.toFixed(2) : "$" + v.toFixed(4);
+const fmtPct = (v, d = 1, sign = true) => v == null || !isFinite(v) ? "—" : (sign && v > 0 ? "+" : "") + v.toFixed(d) + "%";
+const signCls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtDate = s => { const [y,m,d] = s.split("-"); return `${+d} ${MONTHS[+m-1]} ${y}`; };
+
+// ── data ─────────────────────────────────────────────────────
+let D = null;            // {dates, series}
+function windowStart(years) {
+  const end = new Date(D.dates[D.dates.length-1] + "T00:00:00Z");
+  const start = new Date(end.getTime() - Math.round(years*365)*864e5);
+  const s = start.toISOString().slice(0,10);
+  let i = D.dates.findIndex(d => d >= s); return i < 0 ? 0 : i;
+}
+
+// ── engines (ported from core/strategies) ────────────────────
+function smaSeries(close, w) {
+  const out = new Array(close.length).fill(null); let sum = 0, n = 0;
+  for (let i = 0; i < close.length; i++) {
+    const v = close[i];
+    if (v == null) { sum = 0; n = 0; continue; }
+    sum += v; n++;
+    if (n > w) { sum -= close[i-w]; n = w; }
+    if (n === w) out[i] = sum / w;
+  }
+  return out;
+}
+
+/* Signals on full history; simulation over [from, to]. */
+function runSMA(close, p, from, to = close.length - 1) {
+  const sma = smaSeries(close, p.window);
+  let start = from; while (start <= to && sma[start] == null) start++;
+  if (start > to - 5) return null;
+  // raw signal ffill from first valid SMA (same as pandas: NaN before, ffill, fillna(1))
+  const sig = new Array(close.length).fill(1), pct = new Array(close.length).fill(null);
+  let last = null;
+  for (let i = 0; i <= to; i++) {
+    if (sma[i] == null || close[i] == null) { sig[i] = last ?? 1; continue; }
+    pct[i] = (close[i] - sma[i]) / sma[i];
+    if (pct[i] > p.buy) last = 1; else if (pct[i] < p.sell) last = 0;
+    sig[i] = last ?? 1;
+  }
+  let coin = p.cap * p.frac / close[start], usdc = p.cap * (1 - p.frac);
+  const idx = [], val = [], hold = [], trades = [];
+  for (let i = start; i <= to; i++) {
+    const px = close[i];
+    if (i > start && sig[i] !== sig[i-1]) {
+      let fee, dir;
+      if (sig[i] === 1) { fee = usdc * p.fee; coin += usdc * (1 - p.fee) / px; usdc = 0; dir = "BUY"; }
+      else { const cv = coin * px; fee = cv * p.fee; usdc += cv * (1 - p.fee); coin = 0; dir = "SELL"; }
+      if (fee > 0 || dir) trades.push({ i, date: D.dates[i], dir, price: px, fee, value: coin*px + usdc, pct: pct[i] });
+    }
+    idx.push(i); val.push(coin*px + usdc); hold.push(coin > 0 ? 1 : 0);
+  }
+  // benchmarks
+  const c0 = close[start];
+  const bhSplit = idx.map(i => p.cap*p.frac/c0*close[i] + p.cap*(1-p.frac));
+  const bhFull = idx.map(i => p.cap/c0*close[i]);
+  return { idx, val, hold, trades, sma, pct, sig, bhSplit, bhFull, metrics: metrics(val, p.cap, trades, hold) };
+}
+
+function runRotation(prices, names, p, from, to) {
+  // prices: array of arrays aligned to D.dates; trading days where all non-null
+  const n = D.dates.length; to = to ?? n - 1;
+  const ok = i => names.every((_, k) => prices[k][i] != null);
+  const days = []; for (let i = 0; i <= to; i++) if (ok(i)) days.push(i);
+  // momentum on aligned days (pandas pct_change(periods) on the aligned frame)
+  const mom = days.map((d, j) => j >= p.mom ? names.map((_, k) => prices[k][d] / prices[k][days[j-p.mom]] - 1) : null);
+  let j0 = days.findIndex((d, j) => d >= from && j >= p.mom);
+  if (j0 < 0 || days.length - j0 < 10) return null;
+  // top coin & consecutive days at top (counter starts at the evaluation window like the original)
+  const top = [], streak = []; let prev = null, cnt = 0;
+  for (let j = j0; j < days.length; j++) {
+    const m = mom[j]; let b = 0; for (let k = 1; k < m.length; k++) if (m[k] > m[b]) b = k;
+    cnt = b === prev ? cnt + 1 : 1; prev = b; top.push(b); streak.push(cnt);
+  }
+  let holding = top[0], units = p.cap / prices[holding][days[j0]], usdc = 0;
+  const idx = [], val = [], hold = [], trades = [];
+  for (let t = 0; t < top.length; t++) {
+    const j = j0 + t, d = days[j], m = mom[j];
+    const allNeg = p.pres && m.every(x => x < 0);
+    const want = top[t], conf = streak[t];
+    let target = holding, rotate = false;
+    if (allNeg && holding !== -1) { target = -1; rotate = true; }
+    else if (!allNeg && holding === -1) { if (conf >= p.rank) { target = want; rotate = true; } }
+    else if (!allNeg && want !== holding && holding !== -1) { if (conf >= p.rank) { target = want; rotate = true; } }
+    if (rotate && target !== holding) {
+      let proceeds, feeS = 0, feeB = 0, sellPx = null, buyPx = null;
+      if (holding === -1) proceeds = usdc;
+      else { sellPx = prices[holding][d]; const g = units * sellPx; feeS = g * p.fee; proceeds = g - feeS; }
+      if (target === -1) { usdc = proceeds; units = 0; }
+      else { feeB = proceeds * p.fee; buyPx = prices[target][d]; units = (proceeds - feeB) / buyPx; usdc = 0; }
+      trades.push({ i: d, date: D.dates[d], sold: holding === -1 ? "USDC" : names[holding], bought: target === -1 ? "USDC" : names[target], sellPx, buyPx, fee: feeS + feeB, value: target === -1 ? usdc : units * buyPx });
+      holding = target;
+    }
+    idx.push(d); val.push(holding === -1 ? usdc : units * prices[holding][d]); hold.push(holding);
+  }
+  const d0 = days[j0];
+  const ew = idx.map(d => names.reduce((s, _, k) => s + (p.cap / names.length) / prices[k][d0] * prices[k][d], 0));
+  const btc = D.series.BTC; const btcH = idx.map(d => p.cap / btc[d0] * btc[d]);
+  const momOut = names.map((_, k) => idx.map((d, t) => mom[j0 + t][k]));
+  return { idx, val, hold, trades, ew, btcH, mom: momOut, top, streak, metrics: metrics(val, p.cap, trades, hold.map(h => h === -1 ? 0 : 1)) };
+}
+
+function metrics(val, cap, trades, hold) {
+  const final = val[val.length-1], ret = (final / cap - 1) * 100;
+  let peak = -Infinity, mdd = 0; const dd = [];
+  for (const v of val) { peak = Math.max(peak, v); const x = (v - peak) / peak; dd.push(x * 100); if (x < mdd) mdd = x; }
+  let s = 0, s2 = 0, k = 0;
+  for (let i = 1; i < val.length; i++) { const r = val[i]/val[i-1] - 1; s += r; s2 += r*r; k++; }
+  const mean = s / k, sd = Math.sqrt(Math.max(0, (s2 - k*mean*mean) / (k - 1)));
+  const sharpe = sd > 0 ? mean / sd * Math.sqrt(365) : 0;
+  const yrs = (val.length - 1) / 365;
+  const cagr = final > 0 && yrs > 0 ? (Math.pow(final / cap, 1 / yrs) - 1) * 100 : NaN;
+  const fees = trades.reduce((a, t) => a + t.fee, 0);
+  const exposure = hold.reduce((a, h) => a + (h ? 1 : 0), 0) / hold.length * 100;
+  return { final, ret, mdd: mdd * 100, sharpe, cagr, fees, n: trades.length, exposure, dd };
+}
+const mddOf = arr => { let pk = -Infinity, m = 0; for (const v of arr) { pk = Math.max(pk, v); m = Math.min(m, (v-pk)/pk); } return m*100; };
+
+// ── chart ─────────────────────────────────────────────────────
+/* layers: {type:'line', values, color, width, dash, name, fmt} | {type:'bars', values, colorFn} | {type:'bands', values(0/1|key), colorFn}
+           {type:'hline', y, color, label} | {type:'markers', points:[{t,y,kind}]} */
+function chart(el, opt) {
+  const W = Math.max(320, el.clientWidth || 800), H = opt.height || 260;
+  const m = { t: 10, r: 12, b: 24, l: opt.yAxisW || 56 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const N = opt.x.length;
+  const log = !!opt.log;
+  let lo = Infinity, hi = -Infinity;
+  for (const L of opt.layers) {
+    if (L.type === "line" || L.type === "bars") for (const v of L.values) if (v != null && isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (L.type === "hline") { lo = Math.min(lo, L.y); hi = Math.max(hi, L.y); }
+  }
+  if (opt.yMin != null) lo = Math.min(lo, opt.yMin);
+  if (opt.yMax != null) hi = Math.max(hi, opt.yMax);
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const tf = v => log ? Math.log10(v) : v;
+  let tlo = tf(lo), thi = tf(hi); const pad = (thi - tlo) * 0.04; if (!opt.tight) { tlo -= pad; thi += opt.yMax === 0 ? 0 : pad; }
+  if (opt.yMax === 0) thi = 0;
+  const X = i => m.l + (N <= 1 ? 0 : i / (N - 1) * iw);
+  const Y = v => m.t + ih - (tf(v) - tlo) / (thi - tlo) * ih;
+  // ticks
+  let ticks = [];
+  if (log) {
+    const a = Math.floor(tlo), b = Math.ceil(thi);
+    for (let e = a; e <= b; e++) for (const k of [1, 2, 5]) { const v = k * 10 ** e; if (tf(v) >= tlo && tf(v) <= thi) ticks.push(v); }
+    if (ticks.length > 7) ticks = ticks.filter(v => /^1/.test(v.toExponential()));
+  } else {
+    const span = thi - tlo, raw = span / 5, mag = 10 ** Math.floor(Math.log10(raw)), st = [1,2,2.5,5,10].map(x => x*mag).find(x => span / x <= 6);
+    for (let v = Math.ceil(tlo / st) * st; v <= thi + 1e-9; v += st) ticks.push(+v.toPrecision(10));
+  }
+  const yf = opt.yFmt || (v => v.toLocaleString("en-US"));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.label || ""}">`;
+  // bands
+  for (const L of opt.layers.filter(l => l.type === "bands")) {
+    let i0 = 0;
+    for (let i = 1; i <= N; i++) if (i === N || L.values[i] !== L.values[i0]) {
+      const c = L.colorFn(L.values[i0]); if (c) s += `<rect x="${X(i0)}" y="${m.t}" width="${Math.max(0.5, X(i-1) - X(i0) + iw/N)}" height="${ih}" fill="${c}"/>`;
+      i0 = i;
+    }
+  }
+  for (const v of ticks) { const y = Y(v); s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${m.l - 8}" y="${y + 3.5}" text-anchor="end">${yf(v)}</text>`; }
+  // x ticks: year/month boundaries
+  const xt = []; const spanDays = N; let last = "";
+  for (let i = 0; i < N; i++) { const d = D.dates[opt.x[i]]; const key = spanDays > 500 ? d.slice(0,4) : d.slice(0,7); if (key !== last && (spanDays > 500 ? d.slice(5,7) === "01" : true) && i > 0) xt.push(i); last = key; }
+  let xtf = xt; if (spanDays <= 500) xtf = xt.filter((_, k) => k % Math.ceil(xt.length / 8) === 0);
+  for (const i of xtf) { const d = D.dates[opt.x[i]]; const lab = spanDays > 500 ? d.slice(0,4) : MONTHS[+d.slice(5,7)-1] + (d.slice(5,7) === "01" ? " " + d.slice(2,4) : ""); s += `<line x1="${X(i)}" x2="${X(i)}" y1="${m.t + ih}" y2="${m.t + ih + 4}" stroke="var(--axis)"/><text x="${X(i)}" y="${H - 6}" text-anchor="middle">${lab}</text>`; }
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--axis)"/>`;
+  for (const L of opt.layers) {
+    if (L.type === "bars") {
+      const bw = Math.max(0.6, iw / N - 0.4), y0 = Y(0);
+      for (let i = 0; i < N; i++) { const v = L.values[i]; if (v == null) continue; const y = Y(v); s += `<rect x="${X(i) - bw/2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(0.5, Math.abs(y - y0))}" fill="${L.colorFn(v)}"/>`; }
+    }
+    if (L.type === "area") {
+      let d = ""; let started = false;
+      for (let i = 0; i < N; i++) { const v = L.values[i]; if (v == null) continue; d += (started ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); started = true; }
+      d += `L${X(N-1)},${Y(L.base ?? 0)}L${X(0)},${Y(L.base ?? 0)}Z`;
+      s += `<path d="${d}" fill="${L.fill}" stroke="none"/>`;
+    }
+    if (L.type === "hline") { const y = Y(L.y); s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${L.color}" stroke-width="1.2" stroke-dasharray="5 4"/>${L.label ? `<text x="${W - m.r - 4}" y="${y - 5}" text-anchor="end" style="fill:${L.color}">${L.label}</text>` : ""}`; }
+  }
+  for (const L of opt.layers.filter(l => l.type === "line")) {
+    let d = "", pen = false;
+    for (let i = 0; i < N; i++) { const v = L.values[i]; if (v == null || !isFinite(v)) { pen = false; continue; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; }
+    s += `<path d="${d}" fill="none" stroke="${L.color}" stroke-width="${L.width || 2}" ${L.dash ? `stroke-dasharray="${L.dash}"` : ""} stroke-linejoin="round" stroke-linecap="round" ${L.opacity ? `opacity="${L.opacity}"` : ""}/>`;
+  }
+  for (const L of opt.layers.filter(l => l.type === "markers")) for (const pt of L.points) {
+    const x = X(pt.t), y = Y(pt.y), up = pt.kind === "buy", c = up ? "var(--good)" : "var(--bad)";
+    const p = up ? `${x},${y+3} ${x-6},${y+13} ${x+6},${y+13}` : `${x},${y-3} ${x-6},${y-13} ${x+6},${y-13}`;
+    s += `<polygon points="${p}" fill="${c}" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
+  s += `<g class="xdots"></g><rect class="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+  el.innerHTML = s;
+  el.style.minHeight = "";
+  // hover
+  const svg = el.querySelector("svg"), hit = el.querySelector(".hit"), xh = el.querySelector(".xh"), tip = el.querySelector(".tip"), dots = el.querySelector(".xdots");
+  const tipLayers = opt.layers.filter(l => (l.type === "line" || l.type === "bars") && l.name);
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), sx = W / r.width;
+    const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * sx;
+    const i = Math.max(0, Math.min(N - 1, Math.round((px - m.l) / iw * (N - 1))));
+    const x = X(i); xh.setAttribute("x1", x); xh.setAttribute("x2", x); xh.setAttribute("visibility", "visible");
+    let dh = "", rows = "";
+    for (const L of tipLayers) { const v = L.values[i]; if (v == null) continue;
+      if (L.type === "line") dh += `<circle cx="${x}" cy="${Y(v)}" r="4" fill="${L.color}" stroke="var(--surface)" stroke-width="2"/>`;
+      rows += `<div class="r"><span><i class="dot" style="background:${L.color || L.colorFn(v)}"></i>${L.name}</span><b>${(L.fmt || yf)(v)}</b></div>`; }
+    if (opt.tipExtra) rows += opt.tipExtra(i);
+    dots.innerHTML = dh;
+    tip.innerHTML = `<div class="d">${fmtDate(D.dates[opt.x[i]])}</div>${rows}`; tip.hidden = false;
+    const cw = el.clientWidth, tx = x / sx;
+    tip.style.left = (tx > cw * 0.6 ? tx - tip.offsetWidth - 14 : tx + 14) + "px";
+    tip.style.top = (H / sx / 2) + "px";
+  };
+  const leave = () => { xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; tip.hidden = true; };
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", leave);
+}
+const legend = (el, items) => { el.innerHTML = items.map(it => `<span><i class="${it.dash ? "dash" : ""}${it.box ? " box" : ""}" style="background:${it.color};color:${it.color}"></i>${it.name}</span>`).join(""); };
+const usdTick = v => v >= 1000 ? "$" + (v/1000).toLocaleString("en-US",{maximumFractionDigits:1}) + "k" : v >= 1 ? "$" + +v.toFixed(2) : "$" + +v.toPrecision(2);
+
+// ── controls helpers ─────────────────────────────────────────
+function bindRange(id, get, set, fmt, onchange) {
+  const el = $("#" + id), o = $("#" + id + "-o");
+  const sync = () => { el.value = get(); o.textContent = fmt(+el.value); };
+  el.addEventListener("input", () => { set(+el.value); o.textContent = fmt(+el.value); onchange(); });
+  sync(); return sync;
+}
+const pctF = d => v => (v > 0 ? "+" : "") + (v*100).toFixed(d) + "%";
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+const rafify = f => { let q = false; return () => { if (q) return; q = true; requestAnimationFrame(() => { q = false; f(); }); }; };
+
+// ── SMA view ─────────────────────────────────────────────────
+const S = Object.assign({}, SMA_DEF, store.get("sma", {}));
+let smaScale = store.get("smaScale", "log");
+const smaSyncs = [];
+function initSMA() {
+  const chips = $("#sma-coins");
+  chips.innerHTML = COINS.map(c => `<button type="button" class="chip" data-c="${c}" aria-pressed="${c === S.coin}"><i class="dot" style="background:${col(c)}"></i>${c}</button>`).join("");
+  chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.coin = b.dataset.c; $$(".chip", chips).forEach(x => x.setAttribute("aria-pressed", x === b)); renderSMA(); });
+  const r = rafify(renderSMA);
+  smaSyncs.push(
+    bindRange("sma-window", () => S.window, v => S.window = v, v => v + " d", r),
+    bindRange("sma-buy", () => S.buy, v => S.buy = v, pctF(1), r),
+    bindRange("sma-sell", () => S.sell, v => S.sell = v, pctF(1), r),
+    bindRange("sma-frac", () => S.frac, v => S.frac = v, v => Math.round(v*100) + "% coin", r),
+    bindRange("sma-fee", () => S.fee, v => S.fee = v, v => (v*100).toFixed(2) + "%", r),
+    bindRange("sma-years", () => S.years, v => S.years = v, v => v + " yr", r),
+    bindRange("sma-cap", () => S.cap, v => S.cap = v, v => "$" + v.toLocaleString("en-US"), r));
+  $("#sma-reset").addEventListener("click", () => { Object.assign(S, SMA_DEF); smaSyncs.forEach(f => f()); $$(".chip", chips).forEach(x => x.setAttribute("aria-pressed", x.dataset.c === S.coin)); renderSMA(); });
+  $$("#sma-scale button").forEach(b => { b.setAttribute("aria-pressed", b.dataset.v === smaScale); b.addEventListener("click", () => { smaScale = b.dataset.v; store.set("smaScale", smaScale); $$("#sma-scale button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderSMA(); }); });
+}
+function kpis(el, items) {
+  el.innerHTML = items.map(k => `<div class="kpi"><span class="eyebrow">${k.l}</span><span class="v ${k.cls || ""}">${k.v}</span><span class="s">${k.s || "&nbsp;"}</span></div>`).join("");
+}
+function firstValid(arr, from) { let i = from; while (i < arr.length && arr[i] == null) i++; return i; }
+function renderSMA() {
+  store.set("sma", S);
+  const close = D.series[S.coin];
+  const from = Math.max(windowStart(S.years), firstValid(close, 0));
+  const R = runSMA(close, S, from);
+  if (!R) { $("#sma-kpis").innerHTML = `<div class="kpi"><span class="v">Not enough history</span><span class="s">${S.coin} needs more days than this window allows. Shorten the SMA window.</span></div>`; return; }
+  const M = R.metrics, bh = (R.bhSplit.at(-1) / S.cap - 1) * 100, bhF = (R.bhFull.at(-1) / S.cap - 1) * 100;
+  const wins = (() => { let w = 0, n = 0, buyV = null; for (const t of R.trades) { if (t.dir === "BUY") buyV = t.price; else if (buyV != null) { n++; if (t.price > buyV) w++; buyV = null; } } return n ? `${w} of ${n} round trips won` : "no closed round trips"; })();
+  kpis($("#sma-kpis"), [
+    { l: "Return", v: fmtPct(M.ret), cls: signCls(M.ret), s: `${fmtUsd(S.cap)} → ${fmtUsd(M.final)}` },
+    { l: "vs buy & hold", v: fmtPct(M.ret - bh), cls: signCls(M.ret - bh), s: `split ${fmtPct(bh,0)} · all-in ${fmtPct(bhF,0)}` },
+    { l: "CAGR", v: fmtPct(M.cagr), cls: signCls(M.cagr), s: `${D.dates[R.idx[0]].slice(0,7)} to ${D.dates[R.idx.at(-1)].slice(0,7)}` },
+    { l: "Max drawdown", v: fmtPct(M.mdd), cls: "neg", s: `hold split ${fmtPct(mddOf(R.bhSplit))}` },
+    { l: "Sharpe", v: M.sharpe.toFixed(2), s: `exposure ${M.exposure.toFixed(0)}%` },
+    { l: "Trades", v: M.n, s: `${fmtUsd(M.fees)} fees · ${wins}` },
+  ]);
+  const x = R.idx, price = x.map(i => close[i]), sma = x.map(i => R.sma[i]), pct = x.map(i => R.pct[i] == null ? null : R.pct[i] * 100);
+  const markers = R.trades.map(t => ({ t: x.indexOf(t.i), y: t.price, kind: t.dir === "BUY" ? "buy" : "sell" }));
+  $("#sma-price-h").textContent = `${S.coin} price and ${S.window}-day SMA`;
+  legend($("#sma-price-leg"), [{ name: S.coin, color: col(S.coin) }, { name: `SMA ${S.window}`, color: "var(--ink)", dash: true }, { name: "Holding coin", color: "var(--good-wash)", box: true }]);
+  chart($("#sma-price"), { x, height: 300, log: smaScale === "log", yFmt: usdTick, label: `${S.coin} price with SMA`,
+    layers: [ { type: "bands", values: R.hold, colorFn: v => v ? "var(--good-wash)" : null },
+      { type: "line", values: price, color: col(S.coin), width: 1.8, name: S.coin, fmt: fmtPx },
+      { type: "line", values: sma, color: "var(--ink)", width: 1.4, dash: "4 4", name: `SMA ${S.window}`, fmt: fmtPx, opacity: .75 },
+      { type: "markers", points: markers } ],
+    tipExtra: i => `<div class="r"><span>Position</span><b>${R.hold[i] ? S.coin : "USDC"}</b></div>` });
+  legend($("#sma-dist-leg"), [{ name: `Buy ${pctF(1)(S.buy)}`, color: "var(--good)", dash: true }, { name: `Sell ${pctF(1)(S.sell)}`, color: "var(--bad)", dash: true }]);
+  chart($("#sma-dist"), { x, height: 150, yFmt: v => v + "%", label: "Percent distance from SMA",
+    layers: [ { type: "bars", values: pct, colorFn: v => v >= 0 ? "var(--good)" : "var(--bad)", name: "From SMA", fmt: v => fmtPct(v) },
+      { type: "hline", y: S.buy * 100, color: "var(--good)" }, { type: "hline", y: S.sell * 100, color: "var(--bad)" } ] });
+  legend($("#sma-eq-leg"), [{ name: "Strategy", color: "var(--accent)" }, { name: `Hold ${Math.round(S.frac*100)}/${Math.round(100 - S.frac*100)}`, color: "var(--muted)", dash: true }, { name: `Hold 100% ${S.coin}`, color: col(S.coin) }]);
+  chart($("#sma-eq"), { x, height: 240, yFmt: usdTick, label: "Portfolio value",
+    layers: [ { type: "line", values: R.bhFull, color: col(S.coin), width: 1.2, name: `100% ${S.coin}`, fmt: fmtUsd, opacity: .7 },
+      { type: "line", values: R.bhSplit, color: "var(--muted)", width: 1.4, dash: "4 4", name: "Hold split", fmt: fmtUsd },
+      { type: "line", values: R.val, color: "var(--accent)", width: 2.2, name: "Strategy", fmt: fmtUsd },
+      { type: "hline", y: S.cap, color: "var(--axis)" } ] });
+  const ddB = (() => { let pk = -Infinity; return R.bhSplit.map(v => { pk = Math.max(pk, v); return (v - pk) / pk * 100; }); })();
+  chart($("#sma-dd"), { x, height: 120, yFmt: v => v + "%", yMax: 0, label: "Drawdown",
+    layers: [ { type: "area", values: M.dd, fill: "var(--bad-wash)" }, { type: "line", values: ddB, color: "var(--muted)", width: 1.2, dash: "4 4", name: "Hold split", fmt: v => fmtPct(v) },
+      { type: "line", values: M.dd, color: "var(--bad)", width: 1.6, name: "Strategy", fmt: v => fmtPct(v) } ] });
+  $("#sma-trades-n").textContent = `${R.trades.length} trades`;
+  $("#sma-trades").innerHTML = `<thead><tr><th>Date</th><th class="l">Side</th><th>Price</th><th>From SMA</th><th>Fee</th><th>Portfolio after</th></tr></thead><tbody>` +
+    (R.trades.length ? R.trades.slice().reverse().map(t => `<tr><td>${t.date}</td><td class="l"><span class="pill ${t.dir === "BUY" ? "in" : "out"}">${t.dir === "BUY" ? "▲ Buy" : "▼ Sell"}</span></td><td>${fmtPx(t.price)}</td><td>${fmtPct(t.pct*100)}</td><td>${fmtUsd(t.fee)}</td><td>${fmtUsd(t.value)}</td></tr>`).join("") : `<tr><td colspan="6" class="l muted" style="font-family:var(--f-body)">No signals fired in this period. Narrow the triggers or shorten the window.</td></tr>`) + "</tbody>";
+}
+
+// ── Rotation view ────────────────────────────────────────────
+const RS = Object.assign({}, ROT_DEF, store.get("rot", {}));
+const rotSyncs = [];
+function initRot() {
+  const chips = $("#rot-coins");
+  const paint = () => { chips.innerHTML = COINS.map(c => `<button type="button" class="chip" data-c="${c}" aria-pressed="${RS.universe.includes(c)}"><i class="dot" style="background:${col(c)}"></i>${c}</button>`).join(""); };
+  paint();
+  chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; const c = b.dataset.c;
+    if (RS.universe.includes(c)) { if (RS.universe.length <= 2) return; RS.universe = RS.universe.filter(x => x !== c); } else RS.universe = COINS.filter(x => x === c || RS.universe.includes(x));
+    paint(); renderRot(); });
+  const r = rafify(renderRot);
+  rotSyncs.push(
+    bindRange("rot-mom", () => RS.mom, v => RS.mom = v, v => v + " d", r),
+    bindRange("rot-rank", () => RS.rank, v => RS.rank = v, v => v + " d", r),
+    bindRange("rot-fee", () => RS.fee, v => RS.fee = v, v => (v*100).toFixed(2) + "%", r),
+    bindRange("rot-years", () => RS.years, v => RS.years = v, v => v + " yr", r),
+    bindRange("rot-cap", () => RS.cap, v => RS.cap = v, v => "$" + v.toLocaleString("en-US"), r));
+  const pres = $("#rot-pres"); pres.checked = RS.pres; pres.addEventListener("change", () => { RS.pres = pres.checked; renderRot(); });
+  rotSyncs.push(() => { pres.checked = RS.pres; paint(); });
+  $("#rot-reset").addEventListener("click", () => { Object.assign(RS, ROT_DEF, { universe: [...ROT_DEF.universe] }); rotSyncs.forEach(f => f()); renderRot(); });
+}
+function renderRot() {
+  store.set("rot", RS);
+  const names = RS.universe, prices = names.map(c => D.series[c]);
+  const R = runRotation(prices, names, RS, windowStart(RS.years));
+  if (!R) { $("#rot-kpis").innerHTML = `<div class="kpi"><span class="v">Not enough history</span><span class="s">Shorten the momentum window or the lookback.</span></div>`; return; }
+  const M = R.metrics, ewR = (R.ew.at(-1)/RS.cap - 1)*100, btcR = (R.btcH.at(-1)/RS.cap - 1)*100;
+  kpis($("#rot-kpis"), [
+    { l: "Return", v: fmtPct(M.ret), cls: signCls(M.ret), s: `${fmtUsd(RS.cap)} → ${fmtUsd(M.final)}` },
+    { l: "vs equal weight", v: fmtPct(M.ret - ewR), cls: signCls(M.ret - ewR), s: `basket ${fmtPct(ewR,0)} · BTC ${fmtPct(btcR,0)}` },
+    { l: "CAGR", v: fmtPct(M.cagr), cls: signCls(M.cagr), s: `${D.dates[R.idx[0]].slice(0,7)} to ${D.dates[R.idx.at(-1)].slice(0,7)}` },
+    { l: "Max drawdown", v: fmtPct(M.mdd), cls: "neg", s: `basket ${fmtPct(mddOf(R.ew))}` },
+    { l: "Sharpe", v: M.sharpe.toFixed(2), s: `in coins ${M.exposure.toFixed(0)}% of days` },
+    { l: "Rotations", v: M.n, s: `${fmtUsd(M.fees)} fees` },
+  ]);
+  const x = R.idx;
+  const holdName = h => h === -1 ? "USDC" : names[h];
+  legend($("#rot-eq-leg"), [{ name: "Strategy", color: "var(--accent)" }, { name: "Equal-weight basket", color: "var(--muted)", dash: true }, { name: "BTC", color: col("BTC") }]);
+  chart($("#rot-eq"), { x, height: 260, log: true, yFmt: usdTick, label: "Rotation portfolio value",
+    layers: [ { type: "line", values: R.btcH, color: col("BTC"), width: 1.2, opacity: .7, name: "BTC", fmt: fmtUsd },
+      { type: "line", values: R.ew, color: "var(--muted)", width: 1.4, dash: "4 4", name: "Basket", fmt: fmtUsd },
+      { type: "line", values: R.val, color: "var(--accent)", width: 2.2, name: "Strategy", fmt: fmtUsd },
+      { type: "hline", y: RS.cap, color: "var(--axis)" } ],
+    tipExtra: i => `<div class="r"><span>Holding</span><b>${holdName(R.hold[i])}</b></div>` });
+  // holding strip
+  const segs = []; let i0 = 0;
+  for (let i = 1; i <= R.hold.length; i++) if (i === R.hold.length || R.hold[i] !== R.hold[i0]) { segs.push([R.hold[i0], i0, i]); i0 = i; }
+  const strip = $("#rot-strip"), N = R.hold.length;
+  strip.innerHTML = segs.map(([h, a, b]) => { const nm = holdName(h), w = (b - a) / N * 100; const dark = nm === "BNB" || nm === "USDC";
+    return `<div style="flex:${b - a} 0 0;background:${col(nm)};color:${dark ? "#0b0b0b" : "#fff"}" title="${nm}: ${D.dates[x[a]]} to ${D.dates[x[b-1]]} (${b - a} days)">${w > 5 ? nm : ""}</div>`; }).join("");
+  const used = [...new Set(R.hold.map(holdName))];
+  legend($("#rot-hold-leg"), used.map(n => ({ name: n, color: col(n), box: true })));
+  chart($("#rot-dd"), { x, height: 110, yFmt: v => v + "%", yMax: 0, label: "Drawdown",
+    layers: [ { type: "area", values: M.dd, fill: "var(--bad-wash)" }, { type: "line", values: M.dd, color: "var(--bad)", width: 1.6, name: "Strategy", fmt: v => fmtPct(v) } ] });
+  legend($("#rot-mom-leg"), names.map(n => ({ name: n, color: col(n) })));
+  chart($("#rot-momc"), { x, height: 220, yFmt: v => v + "%", label: `${RS.mom}-day momentum`,
+    layers: [ { type: "hline", y: 0, color: "var(--axis)" }, ...names.map((n, k) => ({ type: "line", values: R.mom[k].map(v => v * 100), color: col(n), width: 1.4, name: n, fmt: v => fmtPct(v) })) ] });
+  // allocation table
+  const rows = used.map(n => { const days = R.hold.filter(h => holdName(h) === n).length;
+    let contrib = 0; for (let i = 1; i < N; i++) if (holdName(R.hold[i-1]) === n) contrib += R.val[i] - R.val[i-1];
+    return { n, days, contrib }; }).sort((a, b) => b.days - a.days);
+  $("#rot-alloc").innerHTML = `<thead><tr><th>Asset</th><th>Days held</th><th>Share</th><th>P&amp;L while held</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td class="l"><span class="coin" style="font-size:12.5px;font-family:var(--f-body)"><i class="dot" style="background:${col(r.n)}"></i>${r.n}</span></td><td>${r.days}</td><td>${(r.days/N*100).toFixed(0)}%</td><td class="${signCls(r.contrib)}">${r.contrib >= 0 ? "+" : "−"}${fmtUsd(Math.abs(r.contrib))}</td></tr>`).join("") + "</tbody>";
+  $("#rot-trades-n").textContent = `${R.trades.length} rotations`;
+  $("#rot-trades").innerHTML = `<thead><tr><th>Date</th><th class="l">From</th><th class="l">To</th><th>Sell price</th><th>Buy price</th><th>Fees</th><th>Portfolio after</th></tr></thead><tbody>` +
+    (R.trades.length ? R.trades.slice().reverse().map(t => `<tr><td>${t.date}</td><td class="l"><span class="coin" style="font-size:12.5px;font-family:var(--f-body)"><i class="dot" style="background:${col(t.sold)}"></i>${t.sold}</span></td><td class="l"><span class="coin" style="font-size:12.5px;font-family:var(--f-body)"><i class="dot" style="background:${col(t.bought)}"></i>${t.bought}</span></td><td>${fmtPx(t.sellPx)}</td><td>${fmtPx(t.buyPx)}</td><td>${fmtUsd(t.fee)}</td><td>${fmtUsd(t.value)}</td></tr>`).join("") : `<tr><td colspan="7" class="l muted" style="font-family:var(--f-body)">No rotations in this period.</td></tr>`) + "</tbody>";
+}
+
+// ── Signal board ─────────────────────────────────────────────
+function renderBoard() {
+  const last = D.dates.length - 1;
+  $("#board-date").textContent = "as of close " + fmtDate(D.dates[last]);
+  const cards = [];
+  for (const c of ["BTC", "ETH"]) {
+    const close = D.series[c]; const R = runSMA(close, SMA_DEF, windowStart(3));
+    const pct = R.pct[last] * 100, inPos = R.sig[last] === 1;
+    const lastT = R.trades.at(-1); const since = lastT ? Math.round((Date.parse(D.dates[last]) - Date.parse(lastT.date)) / 864e5) : null;
+    const lo = -20, hi = 20, clamp = v => Math.max(lo, Math.min(hi, v)), P = v => (clamp(v) - lo) / (hi - lo) * 100;
+    const b = SMA_DEF.buy * 100, s = SMA_DEF.sell * 100;
+    const next = inPos ? `sells below ${fmtPx(R.sma[last] * (1 + SMA_DEF.sell))}` : `buys above ${fmtPx(R.sma[last] * (1 + SMA_DEF.buy))}`;
+    cards.push(`<div class="sig"><div class="sig-head"><span class="coin"><i class="dot" style="background:${col(c)}"></i>${c} · SMA ${SMA_DEF.window}</span><span class="pill ${inPos ? "in" : "out"}">${inPos ? "▲ Holding " + c : "▼ In USDC"}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="sig-price">${fmtPx(close[last])}</span><span class="mono ${signCls(pct)}" style="font-size:13px">${fmtPct(pct)} vs SMA</span></div>
+      <div><div class="gauge" aria-label="Distance from SMA ${fmtPct(pct)}"><div class="track"></div><div class="zone" style="left:0;width:${P(s)}%;background:var(--bad);opacity:.35;border-radius:2px 0 0 2px"></div><div class="zone" style="left:${P(b)}%;right:0;background:var(--good);opacity:.35;border-radius:0 2px 2px 0"></div><div class="tick" style="left:50%"></div><div class="needle" style="left:${P(pct)}%"></div></div>
+      <div class="gauge-lbl"><span>−20%</span><span>sell ${s}% · buy +${b}%</span><span>+20%</span></div></div>
+      <div class="sig-foot">Next: <b>${next}</b>${since != null ? ` · last signal ${since} days ago` : ""}</div></div>`);
+  }
+  const names = ROT_DEF.universe, prices = names.map(c => D.series[c]);
+  const R = runRotation(prices, names, ROT_DEF, windowStart(3));
+  const t = R.hold.length - 1, h = R.hold[t], holdN = h === -1 ? "USDC" : names[h];
+  const mom = names.map((n, k) => ({ n, v: R.mom[k][t] * 100 })).sort((a, b) => b.v - a.v);
+  const mx = Math.max(...mom.map(m => Math.abs(m.v)), 1);
+  const leader = names[R.top[t]], streak = R.streak[t];
+  const status = holdN === leader ? `${leader} leads and is held` : `${leader} leads for ${streak} of ${ROT_DEF.rank} days needed`;
+  cards.push(`<div class="sig"><div class="sig-head"><span class="coin">Rotation · ${ROT_DEF.mom}-day momentum</span><span class="pill ${holdN === "USDC" ? "out" : "in"}"><i class="dot" style="background:${col(holdN)}"></i>Holding ${holdN}</span></div>
+    <div class="ranks">${mom.map((m, k) => `<div class="rank-row"><span class="mono muted">${k+1}</span><span class="coin" style="font-size:12.5px;font-family:var(--f-body)"><i class="dot" style="background:${col(m.n)}"></i>${m.n}</span><span class="rank-bar"><i style="${m.v >= 0 ? `left:50%;width:${m.v/mx*50}%` : `right:50%;width:${-m.v/mx*50}%`};background:${m.v >= 0 ? "var(--good)" : "var(--bad)"}"></i></span><span class="mono ${signCls(m.v)}" style="text-align:right">${fmtPct(m.v, 0)}</span></div>`).join("")}</div>
+    <div class="sig-foot">${status}${ROT_DEF.pres ? " · exits to USDC if all turn negative" : ""}</div></div>`);
+  $("#board").innerHTML = cards.join("");
+}
+
+// ── Sweep ────────────────────────────────────────────────────
+const SW = Object.assign({ strat: "sma", metric: "ret", oos: false }, store.get("sweep", {}));
+const SMA_WINS = [10,20,30,40,50,60,70,80,90,100,120,140,160,180,200];
+const ROT_MOMS = [10,20,30,40,50,60,75,90,105,120];
+const ROT_RANKS = [1,3,5,10,15,20,25,30,40];
+function metricOf(M, k) { return k === "ret" ? M.ret : k === "sharpe" ? M.sharpe : M.mdd; }
+function sweepGrid() {
+  const end = D.dates.length - 1;
+  if (SW.strat === "sma") {
+    const p0 = Object.assign({}, SMA_DEF);
+    const from = windowStart(p0.years);
+    const split = from + Math.floor((end - from) * 2/3);
+    const rows = COINS.map(c => { const close = D.series[c]; const f = Math.max(from, firstValid(close, 0));
+      return { name: c, cells: SMA_WINS.map(w => { const p = Object.assign({}, p0, { window: w });
+        const full = runSMA(close, p, f); const tr = SW.oos ? runSMA(close, p, f, split) : null; const te = SW.oos ? runSMA(close, p, split) : null;
+        return { w, coin: c, full: full && full.metrics, train: tr && tr.metrics, test: te && te.metrics }; }) }; });
+    return { rows, cols: SMA_WINS.map(w => w + "d"), split, from, rowLabel: "Coin", colLabel: "SMA window" };
+  } else {
+    const names = ROT_DEF.universe, prices = names.map(c => D.series[c]);
+    const from = windowStart(ROT_DEF.years), split = from + Math.floor((end - from) * 2/3);
+    const rows = ROT_RANKS.map(rk => ({ name: rk + "d", cells: ROT_MOMS.map(mw => { const p = Object.assign({}, ROT_DEF, { mom: mw, rank: rk });
+      const full = runRotation(prices, names, p, from); const tr = SW.oos ? runRotation(prices, names, p, from, split) : null; const te = SW.oos ? runRotation(prices, names, p, split) : null;
+      return { mom: mw, rank: rk, full: full && full.metrics, train: tr && tr.metrics, test: te && te.metrics }; }) }));
+    return { rows, cols: ROT_MOMS.map(m => m + "d"), split, from, rowLabel: "Confirm", colLabel: "Momentum window" };
+  }
+}
+function heatColor(v, lim, k) {
+  if (v == null || !isFinite(v)) return "var(--sunk)";
+  const good = k === "dd" ? false : v >= 0; const mag = Math.min(1, Math.abs(v) / (lim || 1));
+  if (k === "dd") return `color-mix(in oklab, var(--div-neg) ${Math.round(15 + mag * 80)}%, var(--div-mid))`;
+  return `color-mix(in oklab, ${good ? "var(--div-pos)" : "var(--div-neg)"} ${Math.round(mag * 92)}%, var(--div-mid))`;
+}
+function renderSweep() {
+  store.set("sweep", SW);
+  $$("#sw-strat button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === SW.strat));
+  $$("#sw-metric button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === SW.metric));
+  $("#sw-oos").checked = SW.oos;
+  const G = sweepGrid(), k = SW.metric, basis = SW.oos ? "train" : "full";
+  const all = G.rows.flatMap(r => r.cells.map(c => c[basis] ? metricOf(c[basis], k) : null)).filter(v => v != null);
+  const lim = k === "dd" ? Math.max(...all.map(Math.abs)) : Math.max(...all.map(Math.abs));
+  const better = (a, b) => k === "dd" ? a > b : a > b; // dd: closer to zero is better (values negative)
+  // best per row for SMA (each coin is its own question); best overall for rotation
+  const bestKey = new Set(); const pickBest = cells => { let b = null; for (const c of cells) { const v = c[basis] && metricOf(c[basis], k); if (v == null) continue; if (!b || better(v, metricOf(b[basis], k))) b = c; } return b; };
+  const bests = G.rows.map(r => pickBest(r.cells));
+  let bestsUsed = SW.strat === "sma" ? bests : [pickBest(G.rows.flatMap(r => r.cells))];
+  bestsUsed.forEach(b => b && bestKey.add(b));
+  $("#sw-best-note").textContent = SW.strat === "sma" ? " for each coin" : "";
+  const fmtV = v => v == null ? "—" : k === "sharpe" ? v.toFixed(2) : (k === "ret" && Math.abs(v) >= 1000 ? (v > 0 ? "+" : "") + (v/1000).toFixed(1) + "k" : (v > 0 && k === "ret" ? "+" : "") + v.toFixed(0)) ;
+  const heat = $("#sw-heat");
+  heat.style.gridTemplateColumns = `64px repeat(${G.cols.length}, minmax(34px, 1fr))`;
+  let h = `<div class="hh" style="justify-content:flex-start">${G.rowLabel}</div>` + G.cols.map(c => `<div class="hh">${c}</div>`).join("");
+  G.rows.forEach((r, ri) => {
+    h += `<div class="hr">${SW.strat === "sma" ? `<i class="dot" style="background:${col(r.name)}"></i>` : ""}${r.name}</div>`;
+    r.cells.forEach((c, ci) => { const v = c[basis] && metricOf(c[basis], k); const bg = heatColor(v, lim, k);
+      const strong = v != null && Math.abs(v) / lim > 0.55;
+      const t = SW.strat === "sma" ? `${c.coin}, SMA ${c.w}` : `momentum ${c.mom}d, confirm ${c.rank}d`;
+      const tt = c[basis] ? `${t}: return ${fmtPct(c[basis].ret,0)}, Sharpe ${c[basis].sharpe.toFixed(2)}, max DD ${fmtPct(c[basis].mdd,0)}` : `${t}: not enough history`;
+      h += `<button type="button" class="hc${bestKey.has(c) ? " best" : ""}" data-r="${ri}" data-c="${ci}" style="background:${bg};color:${strong ? "#fff" : "var(--ink)"}" title="${tt}" aria-label="${tt}">${fmtV(v)}</button>`; });
+  });
+  heat.innerHTML = h;
+  heat.onclick = e => { const b = e.target.closest(".hc"); if (!b) return; const c = G.rows[+b.dataset.r].cells[+b.dataset.c];
+    if (SW.strat === "sma") { Object.assign(S, SMA_DEF, { coin: c.coin, window: c.w }); smaSyncs.forEach(f => f()); $$("#sma-coins .chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.c === S.coin)); location.hash = "sma"; }
+    else { Object.assign(RS, ROT_DEF, { universe: [...ROT_DEF.universe], mom: c.mom, rank: c.rank }); rotSyncs.forEach(f => f()); location.hash = "rotation"; } };
+  const unit = k === "sharpe" ? "" : "%";
+  $("#sw-scale").innerHTML = k === "dd"
+    ? `<span>0%</span><span class="bar" style="background:linear-gradient(90deg,var(--div-mid),var(--div-neg))"></span><span>${(-lim).toFixed(0)}%</span>`
+    : `<span>${(-lim).toFixed(k === "sharpe" ? 1 : 0)}${unit}</span><span class="bar" style="background:linear-gradient(90deg,var(--div-neg),var(--div-mid),var(--div-pos))"></span><span>+${lim.toFixed(k === "sharpe" ? 1 : 0)}${unit}</span>`;
+  const mName = { ret: "total return (%)", sharpe: "Sharpe ratio", dd: "max drawdown (%)" }[k];
+  const period = SW.oos ? `training period ${fmtDate(D.dates[G.from])} to ${fmtDate(D.dates[G.split])}` : `${fmtDate(D.dates[G.from])} to ${fmtDate(D.dates.at(-1))}`;
+  $("#sw-sub").textContent = SW.strat === "sma"
+    ? `Cells show ${mName} for each coin and SMA window, ${period}. Other settings use the BTC/ETH config: buy +2%, sell −5%, 50% starting allocation, 0.6% fee.`
+    : `Cells show ${mName} for each momentum window (columns) and confirmation period (rows) on SOL, BNB, AVAX, NEAR and SUI, ${period}. 1.2% fee per leg, capital preservation on.`;
+  // OOS cards
+  const panel = $("#sw-oos-panel"); panel.hidden = !SW.oos;
+  if (SW.oos) {
+    const testPeriod = `${fmtDate(D.dates[G.split])} to ${fmtDate(D.dates.at(-1))}`;
+    const card = (title, c, pool) => { if (!c || !c.test) return "";
+      const tv = metricOf(c.test, k); const vals = pool.map(x => x.test && metricOf(x.test, k)).filter(v => v != null).sort((a, b) => b - a);
+      const rank = vals.indexOf(tv) + 1; const med = vals[Math.floor(vals.length/2)];
+      const fm = v => k === "sharpe" ? v.toFixed(2) : fmtPct(v, 0);
+      const verdict = rank <= Math.ceil(vals.length / 4) ? ["in", "Held up"] : rank <= Math.ceil(vals.length / 2) ? ["neutral", "Middling"] : ["out", "Faded"];
+      return `<div class="card"><div class="sig-head"><span class="coin" style="font-size:13.5px">${title}</span><span class="pill ${verdict[0]}">${verdict[1]}</span></div>
+        <div class="muted" style="font-size:12px">Training: <b class="mono" style="color:var(--ink);font-weight:500">${fm(metricOf(c.train, k))}</b> · Held-out: <b class="mono" style="color:var(--ink);font-weight:500">${fm(tv)}</b></div>
+        <div class="muted" style="font-size:12px">Ranked ${rank} of ${vals.length} on held-out data (median ${fm(med)})</div></div>`; };
+    let html = "";
+    if (SW.strat === "sma") G.rows.forEach((r, i) => { const b = bests[i]; if (b) html += card(`<i class="dot" style="background:${col(r.name)}"></i>${r.name} · SMA ${b.w}`, b, r.cells); });
+    else { const b = bestsUsed[0]; html = card(`Momentum ${b.mom}d · confirm ${b.rank}d`, b, G.rows.flatMap(r => r.cells)); }
+    $("#sw-oos-cards").innerHTML = `<div class="muted" style="grid-column:1/-1;font-size:12px">Best ${mName} on the training period, then measured on ${testPeriod}.</div>` + html;
+  }
+}
+function initSweep() {
+  $$("#sw-strat button").forEach(b => b.addEventListener("click", () => { SW.strat = b.dataset.v; renderSweep(); }));
+  $$("#sw-metric button").forEach(b => b.addEventListener("click", () => { SW.metric = b.dataset.v; renderSweep(); }));
+  $("#sw-oos").addEventListener("change", e => { SW.oos = e.target.checked; renderSweep(); });
+}
+
+// ── routing ──────────────────────────────────────────────────
+const VIEWS = { sma: renderSMA, rotation: renderRot, sweep: renderSweep, method: () => {} };
+let current = null;
+function route() {
+  const v = (location.hash || "").slice(1); const view = VIEWS[v] ? v : "sma";
+  $$("[data-view]").forEach(s => s.hidden = s.dataset.view !== view);
+  $$("nav.tabs a").forEach(a => a.dataset.tab === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  current = view; VIEWS[view]();
+}
+
+async function boot() {
+  try {
+    const r = await fetch("prices.json"); D = await r.json();
+  } catch (e) { $("#board").innerHTML = `<div class="sig">Price data did not load. Reload the page to try again.</div>`; return; }
+  $("#stamp").innerHTML = `<span>Daily closes · <b>${COINS.length} coins</b></span><span>${fmtDate(D.dates[0])} to <b>${fmtDate(D.dates.at(-1))}</b></span><span>Source: Yahoo Finance</span>`;
+  $("#foot-src").textContent = `Prices: ${D.source}, captured ${fmtDate(D.fetched)}. SUI history begins ${fmtDate(D.dates[firstValid(D.series.SUI, 0)])}.`;
+  renderBoard(); initSMA(); initRot(); initSweep();
+  window.addEventListener("hashchange", route); route();
+  let lw = innerWidth; window.addEventListener("resize", debounce(() => { if (innerWidth !== lw) { lw = innerWidth; VIEWS[current](); } }, 150));
+  const mq = matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener?.("change", () => VIEWS[current]());
+}
+boot();
+})();
+</script>
